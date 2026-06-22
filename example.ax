@@ -1,0 +1,9 @@
+let telegrambot = require("./telegrambot.ax")
+let bot = telegrambot("bottokengoeshere")
+bot.onmessage(fn(event) {
+    print("msg: " + event["content"])
+})
+bot.oncommand("ping", fn(event, args) {
+    bot.sendmessage(event["channel"], "pong")
+})
+bot.start()
