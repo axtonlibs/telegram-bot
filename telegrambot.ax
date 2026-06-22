@@ -1,0 +1,57 @@
+import "telegramapi"
+import "sys"
+
+let telegrambot = class {
+    let init = fn(token) {
+        this.token = token
+        this.offset = 0
+        this.timeout = 30
+        this.prefix = "/"
+        this.messagehandler = none
+        this.commandhandlers = {}
+    }
+    let onmessage = fn(handler) {
+        this.messagehandler = handler
+    }
+    let oncommand = fn(name, handler) {
+        this.commandhandlers[name] = handler
+    }
+    let sendmessage = fn(channel, text) {
+        return telegramapi.sendmessage(this.token, channel, text)
+    }
+    let handle = fn(event) {
+        let content = event["content"]
+        if this.messagehandler {
+            this.messagehandler(event)
+        }
+        if content != none && content.startswith(this.prefix) {
+            let parts = content.split(" ")
+            let cmd = parts[0][len(this.prefix):]
+            let args = parts[1:len(parts)]
+            let handler = this.commandhandlers[cmd]
+            if handler != none {
+                handler(event, args)
+            }
+        }
+    }
+    let start = fn() {
+        while true {
+            let updates = telegramapi.getupdates(this.token, this.offset, this.timeout)
+            for update in updates {
+                if update["message"] != none {
+                    let msg = update["message"]
+                    let event = {
+                        "channel": msg["chat"]["id"],
+                        "content": msg["text"],
+                        "author": msg["from"]["id"],
+                        "raw": msg
+                    }
+                    this.handle(event)
+                }
+                this.offset = update["update_id"] + 1
+            }
+            sleep(1)
+        }
+    }
+}
+export = {"telegrambot": telegrambot}
